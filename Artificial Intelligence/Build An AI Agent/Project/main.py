@@ -4,8 +4,20 @@ from dotenv import load_dotenv
 import argparse
 from openai.types.chat.chat_completion import ChatCompletion
 from openai.types.chat.chat_completion_message_param import ChatCompletionMessageParam
-from typing_extensions import Iterable
 
+
+SYSTEM_PROMPT = """
+You are a helpful AI coding agent.
+
+When a user asks a question or makes a request, make a plan using the available tools. You can perform the following operations:
+
+- List files and directories
+- Read file contents
+- Execute Python files with optional arguments
+- Write or overwrite files
+
+All paths you provide should be relative to the working directory. You do not need to specify the working directory in your function calls as it is automatically injected for security reasons.
+"""
 
 parser = argparse.ArgumentParser(description="Chatbot")
 parser.add_argument("user_prompt", type=str, help="User prompt")
@@ -24,7 +36,8 @@ def main():
         api_key=api_key
     )
 
-    messages: Iterable[ChatCompletionMessageParam] = [
+    messages: list[ChatCompletionMessageParam] = [
+        {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": args.user_prompt},
     ]
 
@@ -32,7 +45,10 @@ def main():
     print_response(response)
 
 
-def generate_content(client: OpenAI, messages: Iterable[ChatCompletionMessageParam]) -> ChatCompletion:
+def generate_content(
+    client: OpenAI,
+    messages: list[ChatCompletionMessageParam],
+) -> ChatCompletion:
     return client.chat.completions.create(
         model="openrouter/free",
         messages=messages,
